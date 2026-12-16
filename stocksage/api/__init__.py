@@ -1,0 +1,1 @@
+"""Private StockSage web application."""
