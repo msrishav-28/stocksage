@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.env
+data/
+runs/
+.coverage*
+node_modules/
+.mypy_cache/
+.ruff_cache/
+.env.*
+!.env.example
+state/
+*.sqlite*
+
+# Local planning documents
+/docs/STOCKSAGE_V4_CONTRACTS.md
+/docs/STOCKSAGE_V4_PLAN.md
