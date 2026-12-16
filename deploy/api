@@ -1,0 +1,1 @@
+MODULE="uvicorn stocksage.api.app:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log --limit-concurrency 32"

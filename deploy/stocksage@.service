@@ -1,0 +1,25 @@
+[Unit]
+Description=StockSage %i
+After=network-online.target
+
+[Service]
+User=stocksage
+Group=stocksage
+WorkingDirectory=/opt/stocksage/current
+EnvironmentFile=/etc/stocksage/runtime
+Environment=STOCKSAGE_HOME=/var/lib/stocksage
+StateDirectory=stocksage
+StateDirectoryMode=0700
+UMask=0077
+EnvironmentFile=/etc/stocksage/%i
+ExecStart=/opt/stocksage/current/.venv/bin/python -m $MODULE
+Restart=on-failure
+RestartSec=35
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStopSec=620
+
+[Install]
+WantedBy=multi-user.target
