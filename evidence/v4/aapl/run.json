@@ -1,0 +1,104 @@
+{
+  "artifacts_sha256": {
+    "diagnostics.json": "6281585143f9785a8a6745bb6853895a7482dae4807695ef7c754011344197bb",
+    "folds.json": "52491f5ce54acabb948db3b6f516f0ce781185e99f93ec42bb6edb28a5064e7d",
+    "forecast.json": "aa7ae6d73c306e30d9491523fcce4283a29141f1f8661df335c749677a23116e",
+    "metrics.json": "2a42dbebd4d5d76d99fb853c2550f02d60d891a109e4f03479afee0a88e5ba46",
+    "predictions.csv": "7c34e5d274a443315807bed6c05ce6e72d754983e973727774d3daafc879d7e7"
+  },
+  "command": "evaluate",
+  "config": {
+    "block_size": 10,
+    "bootstrap_samples": 1000,
+    "cost_grid": [
+      0,
+      5,
+      10,
+      25
+    ],
+    "embargo": 5,
+    "min_train": 252,
+    "seed": 28,
+    "test_size": 63
+  },
+  "created_at": "2026-12-16T19:11:14.089974+00:00",
+  "data": {
+    "adjustment": "raw",
+    "kind": "historical_sample",
+    "license": "Dataset redistribution rights unverified; download for local evaluation only",
+    "limitations": "Old single-survivor AAPL illustration, not a vintage archive or modern universe; no dividends",
+    "point_in_time": false,
+    "retrieved_at": "2026-12-16T19:11:05.052414+00:00",
+    "sha256": "043ac9162809ffef9d36154a288af20abf7afdff64c2468339532ef26c0d9464",
+    "source": "https://raw.githubusercontent.com/plotly/datasets/6a88de1c9a95f0019566d3b568eb26444feda686/finance-charts-apple.csv",
+    "upstream_sha256": "24c7604edfd5afe862ddb9f9535e2fd7351f43711bfc442bca52055e15e37bcd"
+  },
+  "elapsed_seconds": 6.8050050000310875,
+  "features": [
+    "return_1",
+    "return_5",
+    "return_20",
+    "volatility_20",
+    "trend_20",
+    "intraday",
+    "range",
+    "relative_volume"
+  ],
+  "git_head_at_run": "27619718cf20595abc93662d8a932b4a3162e891",
+  "input_rows": 506,
+  "memory_note": "Python allocation peak during model work; excludes some native allocations and is not total RSS/VRAM",
+  "model_parameters": {
+    "hist_gradient_boosting": {
+      "early_stopping": false,
+      "l2_regularization": 1.0,
+      "learning_rate": 0.05,
+      "max_iter": 100,
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 20
+    },
+    "ridge_alpha": 10.0
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.11",
+  "python_traced_peak_bytes": 1236322,
+  "source_files": {
+    "pyproject.toml": "e05ac759da865fa4b27233db9a35fb503d83cdfcca55e29c7e4010e1fd803768",
+    "requirements.txt": "1569d6e48b53b1ea2a133f21d7d1783739c9634f91596f53380929a97acf1a7a",
+    "stocksage/__init__.py": "2cef44eb806b29e75552e6f4b58281708e777c17d02c062b19211c42129d3dc6",
+    "stocksage/__main__.py": "a4ba463ceeaa1b1efd136d9442c3af85f77ab3e8e706b5c24164b8891b840cc5",
+    "stocksage/agent/__init__.py": "0da83eff986c939f4d103bee6aad264f5e031fdbc9470b56f866f9fd1878e1b2",
+    "stocksage/agent/loop.py": "e4f4777015cc78e92a9b10fbfba6c8ca1166149c316f55728e3eb14d9ab96e51",
+    "stocksage/agent/schemas.py": "64a64d138812eea7655e691dbfe99806ed36ca61f2052cd1be7b020bf7e8c72e",
+    "stocksage/agent/tools.py": "8d041a9c4fd5e86d044d4a517f213e964371a88b01593d350bf300cfaf445f22",
+    "stocksage/agent/verifier.py": "ea034731dd985687395297edeed319eff641bf8104fbc1272d2766aa5a778617",
+    "stocksage/api/__init__.py": "aa9837aeb8265e0a1b9cc1b666f7d2baac975e3410b85b4ecb59bacb8ceeb165",
+    "stocksage/api/admin.py": "4043e7570de53a34248193d58b6f0f2c21a014ec0eabc8b6900cc8e7e8b72ae9",
+    "stocksage/api/app.py": "235ae6cee67ced2de99616946185e2d147d0c1403a89498437299d0ee36918ad",
+    "stocksage/api/jobs.py": "1d468b317817a67eb6bdf4595308b50862c4b9477b64628ed28bb0c8cbc141f1",
+    "stocksage/api/schemas.py": "c60a676ccd854a6ae0658c5b579f61590e46f4e0c8ff45b35806b052f0d1ecde",
+    "stocksage/api/store.py": "023b24fee3af2a2e27cff9a550cfd0df118cae90710db868b579ff45d9393dbe",
+    "stocksage/data.py": "282ca6896defd16a16b4ff89230e39cb4181959cdd334aa5a7840ae6b03a75a1",
+    "stocksage/diagnostics.py": "5c9c2d82492add0aea06e741f1104357c46e68331d5f9edd134da1837740bc67",
+    "stocksage/edgar.py": "390524124160cf4d1ff981ccfc72fca3119adcd3952af8ea02d817b46cc229db",
+    "stocksage/evaluation.py": "92f5b12af17e3c7eba3eb7a2d1dc7520a46b8d6d48a4b3e5f19cd0d777450aaa",
+    "stocksage/features.py": "aeb2d7e45e52e31559d37089873b9b1671ec5d4bb2b8d286db70dd45fce8e075",
+    "stocksage/ingest.py": "f1ed5c9e7bc71458e23ce44971b9778462e090c972739959273f5d694397ecaf",
+    "stocksage/models.py": "eec4686037dcad26bb51e5f4d8caf084ee8ee4086cea89838e84da6aa603a77e",
+    "stocksage/runtime.py": "78ba54eafc43e8222387c2a83cda54dfbc6024618c1622770b28f879d1a10337"
+  },
+  "source_sha256": "a4a259840f4bddc8a14d4456c22a4331f3050d0d409d0e7d4184578eb3a2750f",
+  "symbols": [
+    "AAPL"
+  ],
+  "target": "next-session open-to-close simple return",
+  "threads_per_model": 1,
+  "versions": {
+    "joblib": "1.5.3",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0",
+    "threadpoolctl": "3.6.0"
+  },
+  "working_tree_dirty": false
+}

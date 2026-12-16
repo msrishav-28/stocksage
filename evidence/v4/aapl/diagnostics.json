@@ -1,0 +1,156 @@
+{
+  "cost_breakeven": {
+    "hist_gradient_boosting": {
+      "0": {
+        "active_fraction": 0.4052863436123348,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.19456199260774976
+      },
+      "10": {
+        "active_fraction": 0.20704845814977973,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.01021950040014663
+      },
+      "25": {
+        "active_fraction": 0.048458149779735685,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.07218825183333522
+      },
+      "5": {
+        "active_fraction": 0.28634361233480177,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.03286690455629637
+      }
+    },
+    "ridge": {
+      "0": {
+        "active_fraction": 0.3788546255506608,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.15194045556977342
+      },
+      "10": {
+        "active_fraction": 0.18061674008810572,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.005010176853036841
+      },
+      "25": {
+        "active_fraction": 0.01762114537444934,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.0041935051784453
+      },
+      "5": {
+        "active_fraction": 0.2775330396475771,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.05519196777324287
+      }
+    },
+    "train_mean": {
+      "0": {
+        "active_fraction": 0.16740088105726872,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.15269608835162374
+      },
+      "10": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "25": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "5": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      }
+    },
+    "zero": {
+      "0": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "10": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "25": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "5": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      }
+    }
+  },
+  "generated_at": "2026-12-16T19:11:12.797637+00:00",
+  "run_id": "aapl",
+  "volatility_regimes": {
+    "high_vol": {
+      "hist_gradient_boosting": {
+        "coverage_80": 0.8672566371681416,
+        "mae": 0.008074060198814821,
+        "mae_delta_vs_zero": 0.0010299070108040183,
+        "n": 113,
+        "rmse": 0.010569313632040103
+      },
+      "ridge": {
+        "coverage_80": 0.8938053097345132,
+        "mae": 0.00765800301214155,
+        "mae_delta_vs_zero": 0.0006138498241307468,
+        "n": 113,
+        "rmse": 0.010125522207466887
+      },
+      "train_mean": {
+        "coverage_80": 0.9469026548672567,
+        "mae": 0.007109473110300021,
+        "mae_delta_vs_zero": 6.531992228921753e-05,
+        "n": 113,
+        "rmse": 0.009342087586874596
+      },
+      "zero": {
+        "coverage_80": 0.9469026548672567,
+        "mae": 0.007044153188010803,
+        "mae_delta_vs_zero": 0.0,
+        "n": 113,
+        "rmse": 0.009294253683158737
+      }
+    },
+    "low_vol": {
+      "hist_gradient_boosting": {
+        "coverage_80": 0.7807017543859649,
+        "mae": 0.006911349856198766,
+        "mae_delta_vs_zero": 0.0003804633202474858,
+        "n": 114,
+        "rmse": 0.009407740612834921
+      },
+      "ridge": {
+        "coverage_80": 0.9298245614035088,
+        "mae": 0.006810080517860328,
+        "mae_delta_vs_zero": 0.0002791939819090476,
+        "n": 114,
+        "rmse": 0.008631142990363938
+      },
+      "train_mean": {
+        "coverage_80": 0.9473684210526315,
+        "mae": 0.006560317829352801,
+        "mae_delta_vs_zero": 2.9431293401520862e-05,
+        "n": 114,
+        "rmse": 0.008704087468270187
+      },
+      "zero": {
+        "coverage_80": 0.9473684210526315,
+        "mae": 0.00653088653595128,
+        "mae_delta_vs_zero": 0.0,
+        "n": 114,
+        "rmse": 0.00869246702134481
+      }
+    }
+  }
+}
