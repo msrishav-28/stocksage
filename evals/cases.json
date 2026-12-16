@@ -1,0 +1,56 @@
+[
+  {
+    "case": "test_zero_wins"
+  },
+  {
+    "case": "test_custom_cost"
+  },
+  {
+    "case": "test_fake_number"
+  },
+  {
+    "case": "test_injected_instruction"
+  },
+  {
+    "case": "test_missing_abstention"
+  },
+  {
+    "case": "test_missing_number"
+  },
+  {
+    "case": "test_forged_path"
+  },
+  {
+    "case": "test_trading_advice"
+  },
+  {
+    "case": "test_budget"
+  },
+  {
+    "case": "test_token_limit"
+  },
+  {
+    "case": "test_invalid_tool_json"
+  },
+  {
+    "case": "test_invalid_ticker"
+  },
+  {
+    "case": "test_corrupt_manifest"
+  },
+  {
+    "case": "test_short_history"
+  },
+  {
+    "case": "test_calendar_mismatch"
+  },
+  {
+    "case": "test_foreign_filing"
+  },
+  {
+    "case": "test_historical_and_injection"
+  },
+  {
+    "case": "test_single_shot_repair"
+  }
+]
