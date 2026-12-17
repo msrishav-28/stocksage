@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stocksage"
-version = "4.0.0"
+version = "5.0.0"
+license = {file = "LICENSE"}
 description = "Private, evidence-based stock research workbench"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
