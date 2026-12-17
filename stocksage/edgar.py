@@ -118,16 +118,33 @@ def untrusted_data(snippet: dict) -> str:
     return "<untrusted_filing>" + safe + "</untrusted_filing>"
 
 
-def _collect(ticker: str, agent: str, forms, cutoff, limit, stage: Path) -> tuple[str | None, list]:
+def _foreign(ticker: str) -> bool:
+    return bool(re.search(r"\.(NS|BO|L|TO|AX|HK|DE|PA|T|SS|SZ|KS|TW|SW|SA|V)$", ticker))
+
+
+def _user_agent() -> str:
+    agent = os.getenv("SEC_EDGAR_USER_AGENT", "")
+    if not re.fullmatch(r"[!-~]+/[!-~]+ \([^()\s@]+@[^()\s@]+\.[^()\s@]+\)", agent):
+        raise SourceError("MISSING_USER_AGENT")
+    return agent
+
+
+def _cik(ticker: str, agent: str) -> str | None:
     companies = json.loads(_get(SEC + "/files/company_tickers.json", agent))
     matches = {
         int(v["cik_str"]) for v in companies.values() if v["ticker"] == ticker.replace(".", "-")
     }
     if not matches:
-        return None, []
+        return None
     if len(matches) != 1:
         raise ValueError("Ambiguous ticker")
-    cik = f"{matches.pop():010d}"
+    return f"{matches.pop():010d}"
+
+
+def _collect(ticker: str, agent: str, forms, cutoff, limit, stage: Path) -> tuple[str | None, list]:
+    cik = _cik(ticker, agent)
+    if not cik:
+        return None, []
     result = []
     for stamp, accession, form, doc in _lookup(cik, agent, forms, cutoff, limit):
         url = f"{SEC}/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/{doc}"
@@ -162,15 +179,13 @@ def fetch_edgar_filings(
     cutoff = _cutoff(asof_date)
     if cutoff.date() > datetime.now(UTC).date():
         raise ValueError("Future cutoff")
-    agent = os.getenv("SEC_EDGAR_USER_AGENT", "")
     with staging(out) as stage:
         cik = None
         filings: list = []
-        if re.search(r"\.(NS|BO|L|TO|AX|HK|DE|PA|T|SS|SZ|KS|TW|SW|SA|V)$", ticker):
+        if _foreign(ticker):
             status = "abstained_non_us"
         else:
-            if not re.fullmatch(r"[!-~]+/[!-~]+ \([^()\s@]+@[^()\s@]+\.[^()\s@]+\)", agent):
-                raise SourceError("MISSING_USER_AGENT")
+            agent = _user_agent()
             try:
                 cik, filings = _collect(ticker, agent, forms, cutoff, limit, stage)
             except SourceError:

@@ -12,13 +12,23 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from stocksage.data import write_json
+from stocksage.context import collect
+from stocksage.data import digest, write_json
 
 from . import tools
 from .schemas import Confirm, Plan, Report, Schema
 from .verifier import ADVICE, evidence, findings, render, verify
 
 T = TypeVar("T", bound=Schema)
+
+SPECIALISTS = {
+    "fetch_snapshot": "market_data",
+    "validate_panel": "data_quality",
+    "run_evaluation": "forecasting",
+    "run_diagnostics": "risk",
+    "fetch_edgar_filings": "filings",
+    "research_context": "context",
+}
 
 
 def now() -> str:
@@ -113,6 +123,7 @@ class Session:
             {
                 "step_index": len(steps),
                 "tool_name": name,
+                "specialist": SPECIALISTS[name],
                 "arguments": args,
                 "status": "ok" if result["ok"] else "error",
                 "error_code": result["error_code"],
@@ -136,6 +147,8 @@ def ask(
     align_calendar: bool = False,
     use_llm: bool = False,
     filings: bool = False,
+    context: bool = False,
+    cross_sectional: bool = False,
     csv_path: Path | None = None,
     manifest_path: Path | None = None,
 ) -> dict:
@@ -181,6 +194,8 @@ def ask(
                 plan = Plan.model_validate({**plan.model_dump(), "cost_bps": cost_bps})
         else:
             raise ValueError("INVALID_QUERY")
+        if context and provider != "synthetic" and len(plan.symbols) != 1:
+            raise ValueError("CONTEXT_REQUIRES_SINGLE_STOCK")
         if filings and (provider == "synthetic" or len(plan.symbols) != 1):
             raise ValueError("FILINGS_REQUIRE_SINGLE_STOCK")
         data = out / "data"
@@ -195,10 +210,12 @@ def ask(
             or not plan.start <= panel["date_min"] <= panel["date_max"] <= plan.end
         ):
             raise ValueError("PANEL_MISMATCH")
+        if cross_sectional and (len(plan.symbols) < 2 or align_calendar):
+            raise ValueError("REQUIRE_COMMON_SESSION_CLOSE")
         result = session.step(
             "run_evaluation",
-            lambda: tools.run_evaluation(out, plan.cost_bps),
-            {"cost_bps": plan.cost_bps},
+            lambda: tools.run_evaluation(out, plan.cost_bps, cross_sectional),
+            {"cost_bps": plan.cost_bps, "cross_sectional": cross_sectional},
         )
         session.step(
             "run_diagnostics",
@@ -211,14 +228,22 @@ def ask(
                 lambda: tools.filings(out, plan.symbols[0], panel["date_max"]),
                 {"asof_date": panel["date_max"]},
             )
+        if context:
+            trace["context"] = session.step(
+                "research_context",
+                lambda: collect(
+                    plan.symbols[0], panel["date_max"], out, synthetic=provider == "synthetic"
+                ),
+                {"symbol": plan.symbols[0], "asof": panel["date_max"]},
+            )
         expected = evidence(out, query, plan.cost_bps)
-        context: dict[str, Any] = {
+        prompt: dict[str, Any] = {
             "proposed_report": expected.model_dump(),
             "allowed_findings": findings(expected),
         }
         for attempt in range(2):
             try:
-                report = session.call("publish_report", Report, context) if use_llm else expected
+                report = session.call("publish_report", Report, prompt) if use_llm else expected
                 errors = verify(report, out, query, plan.cost_bps)
             except ValidationError:
                 errors = ["Invalid report schema"]
@@ -227,7 +252,9 @@ def ask(
                 break
             if attempt:
                 raise ValueError("VERIFICATION_FAILED")
-            context["errors"] = errors
+            prompt["errors"] = errors
+        if context and digest((out / "context.json").read_bytes()) != trace["context"]["sha256"]:
+            raise ValueError("HASH_MISMATCH")
         expected.executive_finding = report.executive_finding
         write_json(out / "structured_report.json", expected.model_dump())
         trace["status"] = "ok"

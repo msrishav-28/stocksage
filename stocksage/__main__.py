@@ -42,7 +42,9 @@ def run(csv_path: Path, manifest: Path, out: Path, config: Config, forecast_only
             write_json(temp / "metrics.json", report)
             write_json(temp / "folds.json", {"folds": folds})
             run_diagnostics(temp, features, out.parent.name if out.name == "results" else out.name)
-        latest = forecast_latest(features, config)
+        latest = forecast_latest(
+            features, config, predictions=None if forecast_only else predictions
+        )
         write_json(temp / "forecast.json", latest)
         meta = provenance(Path(__file__).resolve().parents[1])
         meta.update(
@@ -95,6 +97,9 @@ def main(argv=None) -> int:
             p.add_argument(
                 "--offline", action="store_true", help="Use offline tools without an AI provider"
             )
+            p.add_argument("--cross-sectional", action="store_true")
+            p.add_argument("--context", action="store_true")
+            p.add_argument("--no-llm", action="store_true")
             p.add_argument("--filings", action="store_true")
             p.add_argument("--cost-bps", type=float)
         p.add_argument("--symbol", action="append", required=command == "ingest")
@@ -102,7 +107,7 @@ def main(argv=None) -> int:
         p.add_argument("--end", required=command == "ingest")
         p.add_argument(
             "--provider",
-            choices=["local_csv", "yfinance", "polygon", "tiingo"]
+            choices=["local_csv", "yfinance", "polygon", "tiingo", "alpaca"]
             + (["synthetic"] if command == "ask" else []),
         )
         p.add_argument("--align-calendar", action="store_true")
@@ -124,6 +129,7 @@ def main(argv=None) -> int:
         p.add_argument("--min-train", type=int, default=252)
         p.add_argument("--test-size", type=int, default=63)
         p.add_argument("--embargo", type=int, default=5)
+        p.add_argument("--cross-sectional", action="store_true")
         p.add_argument("--seed", type=int, default=28)
         if name == "evaluate":
             p.add_argument("--cost-bps", type=float, action="append", default=[])
@@ -178,7 +184,9 @@ def main(argv=None) -> int:
             provider = args.provider or (
                 "synthetic" if args.offline else os.getenv("MARKET_DATA_PROVIDER", "yfinance")
             )
-            if args.offline and (provider not in ("synthetic", "local_csv") or args.filings):
+            if args.offline and (
+                provider not in ("synthetic", "local_csv") or args.filings or args.context
+            ):
                 raise ValueError("Offline mode requires synthetic or local_csv without filings")
             if provider == "synthetic" and (args.symbol or args.start or args.end):
                 raise ValueError("Synthetic mode uses a fixed fixture")
@@ -191,7 +199,9 @@ def main(argv=None) -> int:
                 provider=provider,
                 cost_bps=args.cost_bps,
                 align_calendar=args.align_calendar,
-                use_llm=not args.offline,
+                context=args.context,
+                cross_sectional=args.cross_sectional,
+                use_llm=not (args.offline or args.no_llm),
                 filings=args.filings,
                 csv_path=args.csv,
                 manifest_path=args.manifest,
@@ -215,6 +225,7 @@ def main(argv=None) -> int:
                 test_size=args.test_size,
                 embargo=args.embargo,
                 seed=args.seed,
+                cross_sectional=args.cross_sectional,
                 cost_grid=tuple(dict.fromkeys((*Config.cost_grid, *getattr(args, "cost_bps", [])))),
             )
             result = run(args.csv, args.manifest, args.out, config, args.command == "forecast")

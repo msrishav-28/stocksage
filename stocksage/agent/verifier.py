@@ -98,6 +98,21 @@ def evidence(root: Path, query: str, cost: float) -> Report:
     else:
         abstentions.append("Filing review was not performed.")
     kind = meta["data"]["kind"]
+    contextual = []
+    if (root / "context.json").exists():
+        snapshot = read(root, "context.json")
+        if snapshot["symbol"] not in meta["symbols"] or snapshot["asof_utc"][:10] > asof:
+            raise ValueError("INVALID_CONTEXT")
+        contextual.append(
+            "Additional context is descriptive only and was excluded from model training and evaluation. See context.json for source dates and limitations."
+        )
+        for key in ("news", "fundamentals", "macro"):
+            if snapshot[key]["status"] != "ok":
+                abstentions.append(f"No verified {key} observations.")
+    if meta["config"].get("cross_sectional"):
+        contextual.append(
+            "Cross-sectional comparisons assume simultaneous session closes. Matching session dates alone cannot prove this."
+        )
     return Report(
         query=query,
         tickers=meta["symbols"],
@@ -106,6 +121,7 @@ def evidence(root: Path, query: str, cost: float) -> Report:
         numeric_claims=claims,
         filing_citations=citations,
         limitations=[
+            *contextual,
             (
                 "Synthetic integrity test only."
                 if kind == "synthetic"

@@ -77,7 +77,7 @@ def validate_panel(out: Path) -> dict:
     }
 
 
-def run_evaluation(out: Path, cost: float) -> dict:
+def run_evaluation(out: Path, cost: float, cross_sectional: bool = False) -> dict:
     from stocksage.__main__ import run
 
     root = out / "results"
@@ -85,7 +85,9 @@ def run_evaluation(out: Path, cost: float) -> dict:
         out / "data/prices.csv",
         out / "data/manifest.json",
         root,
-        Config(cost_grid=tuple(dict.fromkeys([0, 5, 10, 25, cost]))),
+        Config(
+            cost_grid=tuple(dict.fromkeys([0, 5, 10, 25, cost])), cross_sectional=cross_sectional
+        ),
     )
     for file in root.iterdir():
         file.rename(out / file.name)
