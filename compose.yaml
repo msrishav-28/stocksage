@@ -1,0 +1,48 @@
+x-runtime: &runtime
+  image: stocksage:local
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - research:/var/lib/stocksage
+  restart: on-failure:3
+
+services:
+  api:
+    <<: *runtime
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - STOCKSAGE_API_KEY
+      - TIINGO_API_KEY
+      - POLYGON_API_KEY
+      - APCA_API_KEY_ID
+      - APCA_API_SECRET_KEY
+      - SEC_EDGAR_USER_AGENT
+      - LLM_API_KEY
+      - LLM_MODEL
+  worker:
+    <<: *runtime
+    pull_policy: never
+    command: ["python", "-m", "stocksage.api.jobs"]
+    healthcheck:
+      disable: true
+    environment:
+      - TIINGO_API_KEY
+      - POLYGON_API_KEY
+      - APCA_API_KEY_ID
+      - APCA_API_SECRET_KEY
+      - SEC_EDGAR_USER_AGENT
+      - LLM_API_KEY
+      - LLM_MODEL
+      - LLM_PROVIDER
+      - STOCKSAGE_MAX_STEPS
+      - STOCKSAGE_MAX_TOKENS
+
+volumes:
+  research:
