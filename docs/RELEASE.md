@@ -1,6 +1,10 @@
-# V4 local release verification
+# StockSage release verification
 
-The [V4 evidence](../evidence/v4/) contains the outputs for this release. Earlier reports outside that folder describe V3. The recorded Git IDs refer to the original local history, which predates publication. Use the source fingerprint in each run manifest and the replay commands below to verify the published code.
+See [V5 scope and verification](V5.md) for current behavior. Use the commands below on main.
+
+## Archived V4 checks
+
+The [V4 evidence](../evidence/v4/) preserves the earlier release. Earlier reports outside that folder describe V3. The recorded Git IDs refer to the original local history, which predates publication. Use the source fingerprint in each run manifest and the replay commands below to verify the published code.
 
 ```mermaid
 flowchart LR
@@ -41,16 +45,16 @@ npm --prefix web test
 npm --prefix web run build
 python -m unittest discover -s tests -v
 python evals/run_evals.py --offline --out runs/check-evals.json
-python scripts/reproduce.py --out runs/check-offline --offline --verify evidence/v4
+python scripts/reproduce.py --out runs/check-offline --offline --verify evidence/v5
 python scripts/smoke.py
 ```
 
-For the public pinned sample, run `python scripts/reproduce.py --out runs/check-all --verify evidence/v4`. The network is required. The original tests, historical results and synthetic checks cannot establish future market performance.
+For a fresh study including the public pinned sample, run `python scripts/reproduce.py --out runs/check-all`. Replay V4 only from the archived source revision f239aa5. The network is required. The original tests, historical results and synthetic checks cannot establish future market performance.
 
 ## Open release conditions
 
 - No real SEC contact, keyed market provider or AI credentials were used. Validate them only after authorization, with provider permission and a spending ceiling. The optional live evaluation runner adds three paid probes to the offline cases.
 - The verified reporting agent uses a fixed tool sequence and a constrained selection of supported findings. It does not provide free-form investment analysis. SEC excerpts use heading searches that may find an index or opening section. Date cutoffs use UTC. The current ticker map may miss historical changes.
 - The server is designed for one private host and one worker. The local operator manages accounts. Production capacity, failure under sustained load, external alert delivery, scheduled off-host backups and production recovery time remain unverified.
-- The GitHub workflow and Linux service template have not run on their target hosts. No remote repository was connected, no release was pushed and no deployment occurred. No Docker or public license was added.
+- Check the [current CI runs](https://github.com/msrishav-28/stocksage/actions) for Linux and container status. The Linux service template and cloud deployment remain unverified.
 - Local verification used a disposable account. The owner creates the first permanent account during [initial setup](USER_GUIDE.md).

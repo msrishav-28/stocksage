@@ -4,6 +4,8 @@
 
 ## Start a clean checkout
 
+See the [V5 changes](V5.md) for public routes, retry behavior and calibration methods.
+
 Use Python 3.12, Node 26 and npm from the repository root. The web app and Python service share one origin in the built configuration. The default example runs locally without API keys or Docker.
 
 ### Windows PowerShell

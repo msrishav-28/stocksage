@@ -1,5 +1,9 @@
 # StockSage
 
+[Explore V5](docs/V5.md) | [Contribute](CONTRIBUTING.md) | [Optional Docker setup](docs/DOCKER.md) | [MIT license](LICENSE)
+
+The MIT license covers StockSage code. Market prices, articles, filings and third-party services remain subject to their respective terms.
+
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
@@ -11,6 +15,10 @@
 StockSage asks a simple question. Can a model predict a stock’s next open-to-close return more accurately than a forecast of zero?
 
 Run a historical comparison, inspect the days a model missed, and see how trading costs change simulated returns. Each completed run includes a downloadable report and the measurements behind it. StockSage provides research only and does not place trades.
+
+## What did the models find?
+
+Across [ten US funds over ten years](docs/BENCHMARK_REPORT.md), the training average edged out zero by about 0.09 basis points in average error. The uncertainty interval included zero. Explore the synthetic benchmark from the sign-in screen to see how to read these comparisons.
 
 ## Run your first analysis
 

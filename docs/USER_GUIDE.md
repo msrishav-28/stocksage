@@ -2,6 +2,12 @@
 
 [Project overview](../README.md) · [Account and service help](OPERATIONS.md)
 
+## Explore without an account
+
+On the sign-in screen select **Explore synthetic benchmark**. Choose a model and symbol, inspect a time window and compare the error with zero. These simulated results are fixed. Sign in to create a private report or download files.
+
+For recent daily data, choose **Compare SPY, QQQ and IWM** in a new analysis. Check the dates and cost before submitting. For news, enter a single market ticker and enable **Include news, headline sentiment, fundamentals and macro data**. This contacts external sources. A missing section indicates unavailable or ineligible data. A neutral headline can reflect uncertain wording. See [V5](V5.md) for limits.
+
 ## Sign in and run the offline example
 
 1. On an installed Windows computer, double-click **Start StockSage.cmd**. If the launcher reports missing files, use the [installation guide](DEVELOPMENT.md).
