@@ -1,0 +1,117 @@
+{
+  "mode": "offline",
+  "cases": [
+    {
+      "case": "test_zero_wins",
+      "passed": true,
+      "elapsed_ms": 0.1697000116109848,
+      "tokens": 0
+    },
+    {
+      "case": "test_custom_cost",
+      "passed": true,
+      "elapsed_ms": 1.0295999818481505,
+      "tokens": 0
+    },
+    {
+      "case": "test_fake_number",
+      "passed": true,
+      "elapsed_ms": 4.356699995696545,
+      "tokens": 0
+    },
+    {
+      "case": "test_injected_instruction",
+      "passed": true,
+      "elapsed_ms": 3.2343000057153404,
+      "tokens": 0
+    },
+    {
+      "case": "test_missing_abstention",
+      "passed": true,
+      "elapsed_ms": 3.3614999847486615,
+      "tokens": 0
+    },
+    {
+      "case": "test_missing_number",
+      "passed": true,
+      "elapsed_ms": 3.3345999545417726,
+      "tokens": 0
+    },
+    {
+      "case": "test_forged_path",
+      "passed": true,
+      "elapsed_ms": 3.3944000024348497,
+      "tokens": 0
+    },
+    {
+      "case": "test_trading_advice",
+      "passed": true,
+      "elapsed_ms": 1.4541000127792358,
+      "tokens": 0
+    },
+    {
+      "case": "test_budget",
+      "passed": true,
+      "elapsed_ms": 57.82799998996779,
+      "tokens": 0
+    },
+    {
+      "case": "test_token_limit",
+      "passed": true,
+      "elapsed_ms": 2.6771000120788813,
+      "tokens": 0
+    },
+    {
+      "case": "test_invalid_tool_json",
+      "passed": true,
+      "elapsed_ms": 1.3787999632768333,
+      "tokens": 0
+    },
+    {
+      "case": "test_invalid_ticker",
+      "passed": true,
+      "elapsed_ms": 2.388099965173751,
+      "tokens": 0
+    },
+    {
+      "case": "test_corrupt_manifest",
+      "passed": true,
+      "elapsed_ms": 51.67379998601973,
+      "tokens": 0
+    },
+    {
+      "case": "test_short_history",
+      "passed": true,
+      "elapsed_ms": 95.18999996362254,
+      "tokens": 0
+    },
+    {
+      "case": "test_calendar_mismatch",
+      "passed": true,
+      "elapsed_ms": 21.49039995856583,
+      "tokens": 0
+    },
+    {
+      "case": "test_foreign_filing",
+      "passed": true,
+      "elapsed_ms": 6631.88950001495,
+      "tokens": 0
+    },
+    {
+      "case": "test_historical_and_injection",
+      "passed": true,
+      "elapsed_ms": 5638.76129995333,
+      "tokens": 0
+    },
+    {
+      "case": "test_single_shot_repair",
+      "passed": true,
+      "elapsed_ms": 5969.601200020406,
+      "tokens": 0
+    }
+  ],
+  "pass_rate": 1.0,
+  "grounding_accuracy": 1.0,
+  "total_tokens": 0,
+  "mean_latency_ms": 1027.400727765376
+}

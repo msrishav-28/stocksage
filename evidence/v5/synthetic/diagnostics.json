@@ -1,0 +1,156 @@
+{
+  "cost_breakeven": {
+    "hist_gradient_boosting": {
+      "0": {
+        "active_fraction": 0.4928774928774929,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.17849109942331998
+      },
+      "10": {
+        "active_fraction": 0.16999050332383667,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.1078666780693549
+      },
+      "25": {
+        "active_fraction": 0.01899335232668566,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.026422350006137463
+      },
+      "5": {
+        "active_fraction": 0.30959164292497626,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.0382357595262619
+      }
+    },
+    "ridge": {
+      "0": {
+        "active_fraction": 0.4567901234567901,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.10682391462350371
+      },
+      "10": {
+        "active_fraction": 0.006647673314339981,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0063076522112577305
+      },
+      "25": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "5": {
+        "active_fraction": 0.09116809116809117,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.020183643800056217
+      }
+    },
+    "train_mean": {
+      "0": {
+        "active_fraction": 0.46153846153846156,
+        "beats_zero_mae": false,
+        "net_compound_return": -0.06189139235358254
+      },
+      "10": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "25": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "5": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      }
+    },
+    "zero": {
+      "0": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "10": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "25": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      },
+      "5": {
+        "active_fraction": 0.0,
+        "beats_zero_mae": false,
+        "net_compound_return": 0.0
+      }
+    }
+  },
+  "generated_at": "2026-12-17T05:18:38.058957+00:00",
+  "run_id": "synthetic",
+  "volatility_regimes": {
+    "high_vol": {
+      "hist_gradient_boosting": {
+        "coverage_80": 0.7338403041825095,
+        "mae": 0.010490442900315962,
+        "mae_delta_vs_zero": 8.53369633661439e-05,
+        "n": 526,
+        "rmse": 0.013360143711797924
+      },
+      "ridge": {
+        "coverage_80": 0.7832699619771863,
+        "mae": 0.010458264320600166,
+        "mae_delta_vs_zero": 5.315838365034867e-05,
+        "n": 526,
+        "rmse": 0.01325442104047103
+      },
+      "train_mean": {
+        "coverage_80": 0.7889733840304183,
+        "mae": 0.010405951038634466,
+        "mae_delta_vs_zero": 8.451016846478671e-07,
+        "n": 526,
+        "rmse": 0.013191914498608188
+      },
+      "zero": {
+        "coverage_80": 0.7889733840304183,
+        "mae": 0.010405105936949818,
+        "mae_delta_vs_zero": 0.0,
+        "n": 526,
+        "rmse": 0.013177284551692814
+      }
+    },
+    "low_vol": {
+      "hist_gradient_boosting": {
+        "coverage_80": 0.7855787476280834,
+        "mae": 0.009859438549922285,
+        "mae_delta_vs_zero": 0.00012554159732732634,
+        "n": 527,
+        "rmse": 0.012767738193754612
+      },
+      "ridge": {
+        "coverage_80": 0.7969639468690702,
+        "mae": 0.009765957448186261,
+        "mae_delta_vs_zero": 3.206049559130279e-05,
+        "n": 527,
+        "rmse": 0.012496411327740294
+      },
+      "train_mean": {
+        "coverage_80": 0.8045540796963947,
+        "mae": 0.009742489685197557,
+        "mae_delta_vs_zero": 8.592732602598352e-06,
+        "n": 527,
+        "rmse": 0.012486363892818963
+      },
+      "zero": {
+        "coverage_80": 0.8045540796963947,
+        "mae": 0.009733896952594958,
+        "mae_delta_vs_zero": 0.0,
+        "n": 527,
+        "rmse": 0.012469471114732525
+      }
+    }
+  }
+}
