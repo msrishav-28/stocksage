@@ -53,7 +53,37 @@ function Landscape() {
   );
 }
 
+function Benchmark({ back }: { back: () => void }) {
+  const [data, setData] = useState<Result>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<Result>("benchmark")
+      .then(setData)
+      .catch((e) => setError(message(e)));
+  }, []);
+  return (
+    <>
+      <header>
+        <Brand />
+        <button className="plain" onClick={back}>
+          Back to sign in
+        </button>
+      </header>
+      <main className="content benchmark">
+        <small>Public benchmark · Read only</small>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : data ? (
+          <Report run={data} benchmark />
+        ) : (
+          <p role="status">Opening benchmark…</p>
+        )}
+      </main>
+    </>
+  );
+}
 export function App() {
+  const [benchmark, explore] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -70,6 +100,7 @@ export function App() {
     setUser(null);
     setError(reason);
   }, []);
+  if (benchmark) return <Benchmark back={() => explore(false)} />;
   if (user) return <Workspace user={user} exit={exit} />;
   return (
     <main className="access">
@@ -130,6 +161,14 @@ export function App() {
           <button disabled={busy}>
             {busy ? "Checking access…" : "Sign in"}
             <ArrowRight size={18} />
+          </button>
+          <button
+            className="outline"
+            type="button"
+            disabled={busy}
+            onClick={() => explore(true)}
+          >
+            Explore synthetic benchmark
           </button>
           <p>Need access? Ask your workspace administrator for an account.</p>
         </form>

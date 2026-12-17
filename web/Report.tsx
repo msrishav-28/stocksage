@@ -1,3 +1,4 @@
+import { Audit, Context } from "./Audit";
 import { Series } from "./Series";
 import { useState } from "react";
 import { Download } from "lucide-react";
@@ -6,6 +7,7 @@ const percent = (n: number) =>
   Number.isFinite(n) ? (n * 100).toFixed(3) + "%" : "Unavailable";
 const names: Record<string, string> = {
   zero: "Zero return",
+  cross_sectional_ridge: "Cross-sectional ridge",
   train_mean: "Training mean",
   ridge: "Ridge",
   hist_gradient_boosting: "Gradient boosting",
@@ -15,7 +17,13 @@ const scores = {
   rmse: "Root mean square error",
   coverage_80: "80% interval coverage",
 };
-export function Report({ run }: { run: Result }) {
+export function Report({
+  run,
+  benchmark = false,
+}: {
+  run: Result;
+  benchmark?: boolean;
+}) {
   const [metric, setMetric] = useState<keyof typeof scores>("mae");
   const [regime, setRegime] = useState("overall");
   const [cost, setCost] = useState(run.request.cost_bps);
@@ -32,7 +40,11 @@ export function Report({ run }: { run: Result }) {
     score:
       regime === "overall"
         ? m.overall
-        : run.diagnostics.volatility_regimes[regime]?.[key],
+        : regime.startsWith("s:")
+          ? m.by_symbol[regime.slice(2)]
+          : regime.startsWith("f:")
+            ? m.by_fold[regime.slice(2)]
+            : run.diagnostics.volatility_regimes[regime]?.[key],
   }));
   const max =
     metric === "coverage_80"
@@ -51,6 +63,18 @@ export function Report({ run }: { run: Result }) {
         {request.start && request.start + " to " + request.end + " · "}
         {request.query}
       </p>
+      <div className="stats">
+        {[
+          ["Test observations", models.zero.overall.n.toLocaleString()],
+          ["Baseline error", percent(models.zero.overall.mae)],
+          ["Test windows", Object.keys(models.zero.by_fold).length],
+        ].map(([label, v]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <strong>{v}</strong>
+          </div>
+        ))}
+      </div>
       <section className="note">
         <div>
           <small>Finding</small>
@@ -80,9 +104,23 @@ export function Report({ run }: { run: Result }) {
             </select>
           </label>
           <label>
-            Volatility
+            Observation group
             <select value={regime} onChange={(e) => setRegime(e.target.value)}>
               <option value="overall">All observations</option>
+              <optgroup label="Ticker">
+                {Object.keys(models.zero.by_symbol).map((k) => (
+                  <option key={k} value={"s:" + k}>
+                    {k}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Sequential test windows">
+                {Object.keys(models.zero.by_fold).map((k) => (
+                  <option key={k} value={"f:" + k}>
+                    Fold {k}
+                  </option>
+                ))}
+              </optgroup>
               <option value="low_vol">Lower volatility</option>
               <option value="high_vol">Higher volatility</option>
             </select>
@@ -121,7 +159,7 @@ export function Report({ run }: { run: Result }) {
           ))}
         </details>
       </section>
-      <Series run={run} names={names} />
+      <Series benchmark={benchmark} run={run} names={names} />
       <section className="card">
         <h2>Simulated returns after costs</h2>
         <label>
@@ -162,9 +200,20 @@ export function Report({ run }: { run: Result }) {
                 </tr>
               );
             })}
+            {Object.values(run.metrics.always_long_intraday ?? {})
+              .filter((row) => row.cost_bps_per_side === cost)
+              .map((row) => (
+                <tr key="always">
+                  <th>Always invested intraday</th>
+                  <td>{percent(row.active_fraction)}</td>
+                  <td>{percent(row.net_compound_return)}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </section>
+      <Audit run={run} names={names} percent={percent} />
+      {run.context && <Context data={run.context} />}
       <section className="card">
         <h2>Evidence & limitations</h2>
         {[...report.limitations, ...report.abstentions].map((t, i) => (
@@ -174,7 +223,7 @@ export function Report({ run }: { run: Result }) {
           <details key={i}>
             <summary>
               {v.claim_text.replace(
-                /hist_gradient_boosting|train_mean|ridge|zero/g,
+                /cross_sectional_ridge|hist_gradient_boosting|train_mean|ridge|zero/g,
                 (key) => names[key],
               )}
             </summary>
@@ -215,26 +264,28 @@ export function Report({ run }: { run: Result }) {
           );
         })}
       </section>
-      <section className="card">
-        <h2>Downloads</h2>
-        <div className="downloads">
-          {run.artifacts.map((name) => (
-            <a
-              key={name}
-              download
-              href={
-                "/v1/runs/" +
-                encodeURIComponent(run.run_id) +
-                "/files/" +
-                encodeURIComponent(name)
-              }
-            >
-              <Download size={16} />
-              {name}
-            </a>
-          ))}
-        </div>
-      </section>
+      {!benchmark && (
+        <section className="card">
+          <h2>Downloads</h2>
+          <div className="downloads">
+            {run.artifacts.map((name) => (
+              <a
+                key={name}
+                download
+                href={
+                  "/v1/runs/" +
+                  encodeURIComponent(run.run_id) +
+                  "/files/" +
+                  encodeURIComponent(name)
+                }
+              >
+                <Download size={16} />
+                {name}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

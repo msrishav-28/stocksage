@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { api, message, RequestError, type User, type Analysis } from "./api";
 const standard = "Which model has the lowest average prediction error?";
@@ -13,6 +13,9 @@ export function NewRun({
   open: (id: string) => void;
   expire: (reason: string) => void;
 }) {
+  const pending = useRef<{ body: string; key: string } | null>(null);
+  const [startDate, from] = useState("");
+  const [endDate, until] = useState("");
   const [provider, setProvider] = useState(user.providers[0]);
   const [ai, setAI] = useState(false);
   const [question, setQuestion] = useState(standard);
@@ -60,10 +63,18 @@ export function NewRun({
       cost_bps: Number(data.get("cost")),
       use_llm: assisted,
       filings: data.has("filings"),
+      context: data.has("context"),
     };
     setBusy(true);
     try {
-      const res = await api<{ run_id: string }>("analyze", request);
+      const body = JSON.stringify(request);
+      if (pending.current?.body !== body)
+        pending.current = { body, key: crypto.randomUUID() };
+      const res = await api<{ run_id: string }>(
+        "analyze",
+        request,
+        pending.current.key,
+      );
       open(res.run_id);
     } catch (e) {
       if (e instanceof RequestError && e.status === 401)
@@ -88,6 +99,27 @@ export function NewRun({
         }}
       >
         <fieldset disabled={busy}>
+          {user.providers.includes("yfinance") && (
+            <button
+              type="button"
+              className="preset"
+              onClick={() => {
+                const end = new Date(Date.now() - 86400000);
+                until(end.toISOString().slice(0, 10));
+                end.setUTCFullYear(end.getUTCFullYear() - 3);
+                from(end.toISOString().slice(0, 10));
+                setTickers("SPY, QQQ, IWM");
+                setProvider("yfinance");
+                setAI(false);
+                setError("");
+              }}
+            >
+              <span>
+                <small>Quick setup · 3 years</small>Compare SPY, QQQ and IWM
+              </span>
+              <ArrowRight size={20} />
+            </button>
+          )}
           <div className="pair">
             <label>
               Data source
@@ -147,6 +179,8 @@ export function NewRun({
                   Start date
                   <input
                     name="start"
+                    value={startDate}
+                    onChange={(e) => from(e.target.value)}
                     type="date"
                     required
                     min="1900-01-01"
@@ -157,6 +191,8 @@ export function NewRun({
                   End date
                   <input
                     name="end"
+                    value={endDate}
+                    onChange={(e) => until(e.target.value)}
                     type="date"
                     required
                     min="1900-01-01"
@@ -180,6 +216,13 @@ export function NewRun({
                     Include SEC filings for this US company
                   </label>
                 )
+              )}
+              {user.context && symbols.length === 1 && (
+                <label className="check">
+                  <input type="checkbox" name="context" />
+                  Include news, headline sentiment, fundamentals and macro data
+                  for {symbols[0] || "the first ticker"} when available
+                </label>
               )}
               {user.llm && (
                 <label className="check">

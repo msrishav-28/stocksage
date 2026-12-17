@@ -6,8 +6,10 @@ type History = { points: Point[]; truncated: boolean };
 export function Series({
   run,
   names,
+  benchmark,
 }: {
   run: Result;
+  benchmark?: boolean;
   names: Record<string, string>;
 }) {
   const symbols = Array.from(
@@ -17,8 +19,7 @@ export function Series({
   const [model, setModel] = useState("ridge");
   const [retry, setRetry] = useState(0);
   const path =
-    "runs/" +
-    encodeURIComponent(run.run_id) +
+    (benchmark ? "benchmark" : "runs/" + encodeURIComponent(run.run_id)) +
     "/series?" +
     new URLSearchParams({ symbol, model });
   return (

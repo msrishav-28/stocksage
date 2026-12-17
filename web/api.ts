@@ -3,6 +3,7 @@ export type User = {
   providers: string[];
   llm: boolean;
   filings: boolean;
+  context: boolean;
 };
 export type Analysis = {
   query: string;
@@ -13,6 +14,7 @@ export type Analysis = {
   cost_bps: number;
   use_llm: boolean;
   filings: boolean;
+  context: boolean;
   align_calendar: boolean;
 };
 export type Run = {
@@ -21,6 +23,39 @@ export type Run = {
   created_at: string;
   request: Analysis;
   error: string | null;
+};
+type Period = {
+  coverage_80: number;
+  mean_interval_width: number;
+  interval_score_80: number;
+};
+type ContextGroup<T> = {
+  status: string;
+  source: string;
+  url: string;
+  summary: string;
+  items: T[];
+};
+type Fact = {
+  label: string;
+  unit: string;
+  value: number;
+  date: string;
+  url: string;
+};
+type Context = {
+  asof_utc: string;
+  retrieved_at: string;
+  symbol: string;
+  news: ContextGroup<{
+    title: string;
+    url: string;
+    published_at: string;
+    sentiment: string;
+    source: string;
+  }>;
+  fundamentals: ContextGroup<Fact>;
+  macro: ContextGroup<Fact>;
 };
 type Scores = { mae: number; rmse: number; n: number; coverage_80: number };
 type Filing = {
@@ -31,12 +66,55 @@ type Filing = {
   snippets: { section: string; text: string }[];
 };
 export type Result = Run & {
-  forecast: { forecasts: { symbol: string }[] };
+  forecast: {
+    asof_session_close: string;
+    forecasts: {
+      symbol: string;
+      model: string;
+      prediction: number;
+      q10: number;
+      q90: number;
+    }[];
+  };
+  context?: Context;
+  provenance?: {
+    source_sha256: string;
+    created_at: string;
+    input_rows: number;
+    data: {
+      quality?: Record<
+        string,
+        {
+          latest_session: string;
+          latest_close: number;
+          latest_volume: number;
+          anomaly_flags: string[];
+        }
+      >;
+      source: string;
+      sha256: string;
+      retrieved_at: string;
+      adjustment: string;
+      limitations: string;
+    };
+  };
   metrics: {
+    always_long_intraday?: Result["metrics"]["models"][string]["long_cash"];
+    pbo?: { probability: number | null; reason: string };
     models: Record<
       string,
       {
         overall: Scores;
+        by_fold: Record<string, Scores>;
+        by_symbol: Record<string, Scores>;
+        calibration?:
+          | (Period & {
+              n: number;
+              rolling_sessions: number;
+              rolling: (Period & { date: string })[];
+            })
+          | null;
+        seed_stability?: { seeds: number[]; mae: number[]; mae_range: number };
         paired_mae_vs_zero: { ci95: number[] };
         long_cash: Record<
           string,
@@ -80,15 +158,19 @@ export class RequestError extends Error {
 export async function api<T>(
   path: string,
   body?: unknown,
-  signal?: AbortSignal,
+  key?: string,
 ): Promise<T> {
   const res = await fetch("/v1/" + path, {
-    signal: signal ?? AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(20000),
     cache: "no-store",
     ...(body !== undefined
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-StockSage": "1" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-StockSage": "1",
+            ...(key ? { "Idempotency-Key": key } : {}),
+          },
           body: JSON.stringify(body),
         }
       : {}),
