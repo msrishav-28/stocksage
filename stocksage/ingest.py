@@ -42,6 +42,80 @@ def get_bytes(url: str, headers: dict, *, sec=False, params=None) -> bytes:
         raise SourceError("NETWORK_ERROR") from None
 
 
+def _alpaca(symbol: str, start: str, end: str) -> pd.DataFrame:
+    headers = {
+        key: os.getenv(key.replace("-", "_"), "")
+        for key in ("APCA-API-KEY-ID", "APCA-API-SECRET-KEY")
+    }
+    if not all(value.strip() for value in headers.values()):
+        raise SourceError("MISSING_API_KEY")
+    zone = "America/New_York"
+    params = {
+        "timeframe": "1Day",
+        "feed": "iex",
+        "adjustment": "raw",
+        "sort": "asc",
+        "limit": "10000",
+        "start": pd.Timestamp(start, tz=zone).isoformat(),
+        "end": pd.Timestamp(end + " 23:59:59", tz=zone).isoformat(),
+    }
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for _ in range(10):
+        payload = json.loads(
+            get_bytes(
+                f"https://data.alpaca.markets/v2/stocks/{symbol}/bars",
+                headers,
+                params=params.copy(),
+            )
+        )
+        if payload.get("symbol") != symbol or not isinstance(payload["bars"], list):
+            raise SourceError("VALIDATION_FAILED")
+        rows.extend(payload["bars"])
+        if len(rows) > MAX_ROWS:
+            raise SourceError("VALIDATION_FAILED")
+        token = payload.get("next_page_token")
+        if token is None:
+            break
+        if not isinstance(token, str) or not token or len(token) > 4096 or token in seen:
+            raise SourceError("VALIDATION_FAILED")
+        seen.add(token)
+        params["page_token"] = token
+    else:
+        raise SourceError("VALIDATION_FAILED")
+    bars = pd.DataFrame(rows).rename(columns=dict(zip("ohlcv", COLUMNS[2:])))
+    if not bars.empty:
+        if not bars.t.str.contains(r"(?:Z|[+-]\d\d:\d\d)$", na=False).all():
+            raise SourceError("VALIDATION_FAILED")
+        bars["date"] = (
+            pd.to_datetime(bars.t, format="ISO8601", utc=True)
+            .dt.tz_convert(zone)
+            .dt.strftime("%Y-%m-%d")
+        )
+    return bars
+
+
+def _quality(panel: pd.DataFrame, end: date) -> dict:
+    """Flag the final retained observation without editing or filling bars."""
+    latest = panel.iloc[-1]
+    session = latest.date.date()
+    flags = []
+    if latest.volume == 0:
+        flags.append("ZERO_VOLUME")
+    if abs(latest.close / panel.close.iloc[-2] - 1) >= 0.25:
+        flags.append("LARGE_CLOSE_CHANGE")
+    if (end - session).days > 7:
+        flags.append("STALE_AT_REQUEST_END")
+    if session == datetime.now(UTC).date():
+        flags.append("POSSIBLY_INCOMPLETE_SESSION")
+    return {
+        "latest_session": session.isoformat(),
+        "latest_close": float(format(latest.close, ".12g")),
+        "latest_volume": float(format(latest.volume, ".12g")),
+        "anomaly_flags": flags,
+    }
+
+
 def _download(provider: str, symbol: str, start: str, end: str) -> pd.DataFrame:
     if provider == "yfinance":
         import yfinance as yf
@@ -66,6 +140,8 @@ def _download(provider: str, symbol: str, start: str, end: str) -> pd.DataFrame:
         bars = bars.rename(columns=str.lower).copy()
         if not bars.empty:
             bars["date"] = bars.index.strftime("%Y-%m-%d")
+    elif provider == "alpaca":
+        bars = _alpaca(symbol, start, end)
     elif provider in {"tiingo", "polygon"}:
         key = os.getenv(provider.upper() + "_API_KEY")
         if not key:
@@ -167,6 +243,11 @@ def fetch_snapshot(
         "adjustment": "split_adjusted" if provider == "yfinance" else "raw",
         "limitations": "Provider history may be revised. No vintage guarantee or dividend adjustment. Missing exchange sessions cannot be inferred.",
     }
+    if provider == "alpaca":
+        metadata["feed"] = "iex"
+        metadata["limitations"] += (
+            " IEX only. Price and volume may differ from consolidated US data. Raw prices can jump on splits."
+        )
     if provider == "local_csv":
         if not csv_path or not manifest_path:
             raise SourceError("FILE_NOT_FOUND")
@@ -206,6 +287,7 @@ def fetch_snapshot(
         raise SourceError("INSUFFICIENT_HISTORY")
     frame = pd.concat([p[p.date.isin(common)] for p in panels], ignore_index=True)
     metadata.update(
+        quality={symbol: _quality(group, b) for symbol, group in frame.groupby("symbol")},
         provider=provider,
         start=start,
         end=end,
