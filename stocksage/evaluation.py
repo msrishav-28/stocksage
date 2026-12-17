@@ -6,7 +6,14 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
-from .models import MODEL_NAMES, predict
+from .calibration import (
+    WARMUP,
+    adaptive_intervals,
+    calibration_summary,
+    interval_score,
+    selection_risk,
+)
+from .models import model_names, predict, seed_predictions
 
 
 @dataclass(frozen=True)
@@ -20,6 +27,8 @@ class Config:
 
     cost_grid: tuple[float, ...] = (0, 5, 10, 25)
 
+    cross_sectional: bool = False
+
     def __post_init__(self):
         if (
             not isinstance(self.cost_grid, tuple)
@@ -32,9 +41,9 @@ class Config:
             self, "cost_grid", tuple(int(c) if int(c) == c else c for c in self.cost_grid)
         )
         for name, value in asdict(self).items():
-            if name == "cost_grid":
+            if name == "cost_grid" or (name == "cross_sectional" and type(value) is bool):
                 continue
-            if type(value) is not int:
+            if type(value) is not int or name == "cross_sectional":
                 raise ValueError(f"{name} must be an integer")
         if self.min_train < 60 or self.test_size < 1 or self.embargo < 1:
             raise ValueError("Require min_train >=60, test_size >=1, embargo >=1")
@@ -86,9 +95,11 @@ def predictive_metrics(p: pd.DataFrame) -> dict:
         "rmse": float(np.sqrt(np.mean((y - point) ** 2))),
         "direction_accuracy": float((np.sign(y) == np.sign(point)).mean()),
         "prediction_tie_rate": float((point == 0).mean()),
+        "interval_score_80": float(interval_score(y, low, high).mean()),
         "coverage_80": float(((y >= low) & (y <= high)).mean()),
         "mean_interval_width": float((high - low).mean()),
         "pinball_q10": pinball(0.1, low),
+        "pinball_q50": pinball(0.5, p.q50.to_numpy()) if "q50" in p else None,
         "pinball_q90": pinball(0.9, high),
     }
 
@@ -153,6 +164,8 @@ def paired_mae_interval(p: pd.DataFrame, config: Config) -> dict:
 
 def evaluate(features: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, dict, list]:
     predictions, folds = [], []
+    seeds = [(config.seed + i) % 2**32 for i in range(3)]
+    repeats: list[list] = [[], []]
     for fold, train, test, boundary in walk_forward(features, config):
         folds.append(
             {
@@ -170,16 +183,37 @@ def evaluate(features: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, dict
                 "last_test_label_end": str(test["label_end"].max().date()),
             }
         )
-        for model in MODEL_NAMES:
+        for model in model_names(config.cross_sectional):
             p = test[["date", "symbol", "label_end", "target"]].copy()
-            p[["prediction", "q10", "q90"]] = predict(train, test, model, config.seed)
+            p[["prediction", "q10", "q90", "q50"]] = predict(
+                train, test, model, config.seed, include_median=True
+            )
             p["model"], p["fold"] = model, fold
             predictions.append(p)
-    p = pd.concat(predictions, ignore_index=True)
+            if model == "hist_gradient_boosting":
+                for run, seed in zip(repeats, seeds[1:]):
+                    run.append(seed_predictions(train, test, seed))
+    p = adaptive_intervals(pd.concat(predictions, ignore_index=True))
     report = {"config": asdict(config), "models": {}, "always_long_intraday": {}}
+    report["pbo"] = selection_risk(p)
     for name, group in p.groupby("model", sort=True):
+        overall = predictive_metrics(group)
+        errors = [overall["mae"]] * 3
+        stochastic = name == "hist_gradient_boosting"
+        if stochastic:
+            errors[1:] = [
+                float(np.abs(group.target.to_numpy() - np.concatenate(run)).mean())
+                for run in repeats
+            ]
         report["models"][name] = {
-            "overall": predictive_metrics(group),
+            "calibration": calibration_summary(group),
+            "seed_stability": {
+                "seeds": seeds,
+                "mae": errors,
+                "mae_range": max(errors) - min(errors),
+                "method": "refit" if stochastic else "deterministic",
+            },
+            "overall": overall,
             "by_fold": {str(k): predictive_metrics(g) for k, g in group.groupby("fold")},
             "by_symbol": {str(k): predictive_metrics(g) for k, g in group.groupby("symbol")},
             "paired_mae_vs_zero": paired_mae_interval(group, config),
@@ -192,7 +226,9 @@ def evaluate(features: pd.DataFrame, config: Config) -> tuple[pd.DataFrame, dict
     return p, report, folds
 
 
-def forecast_latest(features: pd.DataFrame, config: Config) -> dict:
+def forecast_latest(
+    features: pd.DataFrame, config: Config, predictions: pd.DataFrame | None = None
+) -> dict:
     """Refit on mature past labels with the same embargo, return all comparators."""
     dates = pd.DatetimeIndex(sorted(features["date"].unique()))
     if len(dates) <= config.min_train + config.embargo + 1:
@@ -205,18 +241,35 @@ def forecast_latest(features: pd.DataFrame, config: Config) -> dict:
     if train["date"].nunique() < config.min_train:
         raise ValueError("Insufficient mature labels for latest forecast")
     forecasts = []
-    for name in MODEL_NAMES:
-        values = predict(train, test, name, config.seed)
-        for symbol, (point, low, high) in zip(test["symbol"], values):
+    for name in model_names(config.cross_sectional):
+        values = predict(train, test, name, config.seed, include_median=True)
+        for symbol, (point, low, high, median) in zip(test["symbol"], values):
             forecasts.append(
                 {
                     "symbol": symbol,
                     "model": name,
                     "prediction": float(point),
                     "q10": float(low),
+                    "q50": float(median),
                     "q90": float(high),
                 }
             )
+    if predictions is not None:
+        current = pd.DataFrame(forecasts).assign(date=asof, label_end=pd.NaT, target=np.nan)
+        calibrated = adaptive_intervals(
+            pd.concat([predictions[current.columns], current], ignore_index=True)
+        ).tail(len(current))
+        for forecast, row in zip(forecasts, calibrated.itertuples()):
+            if row.aci_n >= WARMUP:
+                forecast.update(
+                    split_low=float(row.split_low),
+                    split_high=float(row.split_high),
+                    cqr_low=float(row.cqr_low),
+                    cqr_high=float(row.cqr_high),
+                    aci_low=float(row.aci_low),
+                    aci_high=float(row.aci_high),
+                    aci_n=int(row.aci_n),
+                )
     return {
         "asof_session_close": str(asof.date()),
         "train_label_end_max": str(train["label_end"].max().date()),
