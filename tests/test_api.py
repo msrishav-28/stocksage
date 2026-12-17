@@ -41,6 +41,42 @@ class APITests(unittest.TestCase):
         self.assertEqual(r.status_code, 202, r.text)
         return r.json()["run_id"]
 
+    def test_public_benchmark(self):
+        c = self.client
+        result = c.get("/v1/benchmark")
+        self.assertEqual(result.status_code, 200, result.text[:150])
+        self.assertIn("x-request-id", result.headers)
+        data = result.json()
+        self.assertEqual(data["provenance"]["data"]["kind"], "synthetic")
+        self.assertEqual(data["artifacts"], [])
+        query = {"symbol": data["provenance"]["symbols"][0], "model": "zero"}
+        url = "/v1/benchmark/series"
+        self.assertTrue(c.get(url, params=query).json()["points"])
+        self.assertEqual(c.get(url, params={**query, "model": "unknown"}).status_code, 404)
+        self.assertEqual(c.get("/v1/runs/benchmark").status_code, 401)
+
+    def test_retry_and_isolation(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        acquire("worker")
+        self.login("one")
+
+        def submit(key="unique", payload=None):
+            return self.client.post(
+                "/v1/analyze", headers={"Idempotency-Key": key}, json=payload or self.payload
+            )
+
+        with ThreadPoolExecutor(4) as pool:
+            replies = list(pool.map(submit, ["unique"] * 4))
+        self.assertEqual([r.status_code for r in replies], [202] * 4)
+        self.assertEqual(len({r.headers["location"] for r in replies}), 1)
+        self.assertEqual(len(self.client.get("/v1/runs").json()["runs"]), 1)
+        self.assertEqual(submit(payload={"query": "Different"}).status_code, 409)
+        self.assertEqual(submit("bad key").status_code, 422)
+        self.assertEqual(submit(payload={**self.payload, "context": True}).status_code, 422)
+        self.login("two")
+        self.assertNotEqual(submit().json(), replies[0].json())
+
     def test_session_expiry_logout_csrf(self):
         c = self.client
         self.assertEqual(c.get("/v1/me").status_code, 401)

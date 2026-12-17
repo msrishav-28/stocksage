@@ -39,6 +39,7 @@ def init():
         CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, owner TEXT NOT NULL, expires REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS limits (bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS submissions (owner TEXT, token TEXT, payload TEXT NOT NULL, run_id TEXT NOT NULL, PRIMARY KEY(owner,token));
         CREATE TABLE IF NOT EXISTS jobs (
             run_id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at TEXT NOT NULL,
             request TEXT NOT NULL, status TEXT NOT NULL, error TEXT, hashes TEXT

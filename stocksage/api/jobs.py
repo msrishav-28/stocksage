@@ -78,6 +78,8 @@ def execute(run_id: str):
         folder = home() / run_id
         ask(out=folder, **request.model_dump())
         names = FILES + (("edgar_snapshot.json",) if request.filings else ())
+        if request.context:
+            names += ("context.json",)
         hashes = {name: sha256((folder / name).read_bytes()).hexdigest() for name in names}
         if (
             json.loads((folder / "agent_trace.json").read_bytes())["verification_result"]["passed"]

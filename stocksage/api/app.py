@@ -4,12 +4,14 @@ import csv
 import json
 import logging
 import os
+import re
 import secrets
 import sqlite3
 import time
 from collections import deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
@@ -53,6 +55,20 @@ async def invalid(request, exc):
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
+    trace = uuid4().hex
+    started = time.monotonic()
+    response = await guarded(request, call_next, trace)
+    response.headers["X-Request-ID"] = trace
+    log.info(
+        "request=%s status=%s duration_ms=%.1f",
+        trace,
+        response.status_code,
+        1000 * (time.monotonic() - started),
+    )
+    return response
+
+
+async def guarded(request, call_next, trace):
     h = request.headers
     if request.method == "POST":
         size = h.get("content-length", "")
@@ -70,7 +86,7 @@ async def guard(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception as exc:  # noqa: BLE001 - redact exception details at HTTP boundary
-        log.error("Request failed: %s", type(exc).__name__)
+        log.error("Request %s failed: %s", trace, type(exc).__name__)
         response = failure(503, "Service unavailable.")
     response.headers.update(
         {
@@ -167,12 +183,31 @@ def logout(request: Request, response: Response, owner: str = Depends(identity))
 
 
 @app.post("/v1/analyze", status_code=202)
-def analyze(payload: Analysis, owner: str = Depends(identity)):
+def analyze(
+    payload: Analysis, request: Request, response: Response, owner: str = Depends(identity)
+):
     if not allowed("submit:" + owner, 10, 60):
         raise HTTPException(429, "Too many requests. Wait a minute.")
+    key = request.headers.get("idempotency-key")
+    if key is not None and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", key):
+        raise HTTPException(422, "Invalid idempotency key.")
+    fingerprint = digest(payload.model_dump_json())
     run_id = uuid4().hex
+    response.headers["Location"] = f"/v1/runs/{run_id}"
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
+        if key:
+            previous = c.execute(
+                "SELECT * FROM submissions WHERE owner=? AND token=?", (owner, digest(key))
+            ).fetchone()
+            if previous:
+                if previous["payload"] != fingerprint:
+                    raise HTTPException(409, "This key was used for a different analysis.")
+                response.headers["Location"] = f"/v1/runs/{previous['run_id']}"
+                return {"run_id": previous["run_id"]}
+            c.execute(
+                "INSERT INTO submissions VALUES(?,?,?,?)", (owner, digest(key), fingerprint, run_id)
+            )
         if not ready(c):
             raise HTTPException(503, "Worker unavailable.")
         if (
@@ -234,6 +269,9 @@ def detail(run_id: str, owner: str = Depends(identity)):
         result["artifacts"] = list(hashes)
         for key in ("metrics", "forecast", "diagnostics", "structured_report"):
             result[key] = json.loads(artifact(run_id, key + ".json", hashes))
+        result["provenance"] = json.loads(artifact(run_id, "run.json", hashes))
+        if "context.json" in hashes:
+            result["context"] = json.loads(artifact(run_id, "context.json", hashes))
         name = "edgar_snapshot.json"
         result["edgar_snapshots"] = (
             [json.loads(artifact(run_id, name, hashes))] if name in hashes else []
@@ -249,6 +287,45 @@ def series(run_id: str, symbol: str, model: str, owner: str = Depends(identity))
     if not allowed("series:" + owner, 60, 60):
         raise HTTPException(429, "Wait before requesting another series.")
     raw = artifact(run_id, "predictions.csv", json.loads(row["hashes"]))
+    return chart(raw, symbol, model)
+
+
+@lru_cache(maxsize=1)
+def demo():
+    from stocksage.agent.verifier import evidence, read
+
+    root = Path(__file__).resolve().parents[2] / "evidence/v5/synthetic"
+    meta = read(root, "run.json")
+    if meta["data"]["kind"] != "synthetic":
+        raise ValueError("Invalid demo")
+    query = "Which model has the lowest average error?"
+    report = evidence(root, query, 10.0)
+    result = dict(
+        run_id="benchmark",
+        created_at=meta["created_at"],
+        status="COMPLETED",
+        error=None,
+        request=Analysis(query=query).model_dump(),
+        provenance=meta,
+        structured_report=report.model_dump(),
+        artifacts=[],
+        edgar_snapshots=[],
+        **{name: read(root, name + ".json") for name in ("metrics", "forecast", "diagnostics")},
+    )
+    return result, (root / "predictions.csv").read_bytes()
+
+
+@app.get("/v1/benchmark")
+def benchmark():
+    return demo()[0]
+
+
+@app.get("/v1/benchmark/series")
+def benchmark_series(symbol: str, model: str):
+    return chart(demo()[1], symbol, model)
+
+
+def chart(raw, symbol, model):
     points: deque[dict] = deque(maxlen=500)
     count = 0
     with TextIOWrapper(BytesIO(raw), encoding="utf8") as stream:
